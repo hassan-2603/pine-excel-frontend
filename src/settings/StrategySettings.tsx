@@ -127,7 +127,7 @@ export const StrategySettings: React.FC<Props> = ({ strategy, onRefresh }) => {
           </button>
         </div>
       </form>
-      {msg && <div style={{ marginTop: 10, fontSize: 12, color: "#93c5fd" }}>{msg}</div>}
+      {msg && <div style={{ marginTop: 10, fontSize: 12, color: "var(--text-muted)" }}>{msg}</div>}
     </div>
   );
 };

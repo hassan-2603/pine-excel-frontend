@@ -202,4 +202,36 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ ticks }),
     }),
+  getCalendarSummary: () =>
+    request<Array<{ date: string; realized_pnl: string; charges: string; net_pnl: string; trade_count: number }>>(
+      "/api/trades/calendar-summary"
+    ),
+  getTradesByDate: (dateStr: string) =>
+    request<{
+      date: string;
+      trade_count: number;
+      realized_pnl: string;
+      unrealized_pnl: string;
+      charges: string;
+      net_pnl: string;
+      trades: Array<{
+        trade_id: string;
+        entry_time: string;
+        exit_time: string | null;
+        instrument: string;
+        contract_symbol: string;
+        direction: string;
+        quantity: number;
+        entry_price: string;
+        exit_price: string | null;
+        status: string;
+        exit_reason: string | null;
+        realized_pnl: string;
+        unrealized_pnl: string;
+        charges: string;
+        net_pnl: string;
+        targets_hit: string[];
+        sl_moves: number;
+      }>;
+    }>(`/api/trades/by-date?date=${encodeURIComponent(dateStr)}`),
 };

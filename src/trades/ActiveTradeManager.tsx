@@ -55,7 +55,7 @@ export const ActiveTradeManager: React.FC<Props> = ({ trades }) => {
                   <tr>
                     <td className="mono">{t.entry_price}</td>
                     <td className="mono" style={{ fontWeight: 700 }}>{t.current_market_price}</td>
-                    <td className="mono" style={{ color: "#93c5fd", fontWeight: 700 }}>{t.current_level} ({t.current_level_label})</td>
+                    <td className="mono" style={{ color: "var(--text-primary)", fontWeight: 700 }}>{t.current_level} ({t.current_level_label})</td>
                     <td className="mono neg-text" style={{ fontWeight: 700 }}>{t.active_stop_loss}</td>
                     <td className="mono pos-text" style={{ fontWeight: 700 }}>{t.next_target ?? "FINAL"}</td>
                     <td className="mono">{t.final_target}</td>

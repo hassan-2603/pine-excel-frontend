@@ -81,7 +81,7 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
             </button>
           </div>
         </div>
-        {feedback && <div style={{ marginTop: 10, fontSize: 12, color: "#93c5fd" }}>{feedback}</div>}
+        {feedback && <div style={{ marginTop: 10, fontSize: 12, color: "var(--text-muted)" }}>{feedback}</div>}
       </div>
 
       <div className="card">

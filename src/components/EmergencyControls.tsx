@@ -27,8 +27,8 @@ export const EmergencyControls: React.FC<Props> = ({ onActionComplete }) => {
   };
 
   return (
-    <div className="card" style={{ borderColor: "rgba(239, 68, 68, 0.35)" }}>
-      <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 6, color: "#fca5a5" }}>
+    <div className="card" style={{ borderColor: "#fecaca" }}>
+      <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--neg)" }}>
         <ShieldAlert size={14} /> Emergency Controls (Two-Click Protected)
       </div>
       <div className="emergency-bar">
@@ -75,7 +75,7 @@ export const EmergencyControls: React.FC<Props> = ({ onActionComplete }) => {
         )}
       </div>
       {statusMsg && (
-        <div style={{ marginTop: 8, fontSize: 12, color: "#fde68a" }}>{statusMsg}</div>
+        <div style={{ marginTop: 8, fontSize: 12, color: "var(--warn)" }}>{statusMsg}</div>
       )}
     </div>
   );

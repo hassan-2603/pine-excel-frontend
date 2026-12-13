@@ -10,7 +10,7 @@ interface Props {
 
 const LevelTable: React.FC<{ title: string; rows: LevelRow[]; tone: "pos" | "neg" }> = ({ title, rows, tone }) => (
   <div className="card">
-    <div className="card-title" style={{ color: tone === "pos" ? "#10b981" : "#ef4444" }}>
+    <div className="card-title" style={{ color: tone === "pos" ? "var(--pos)" : "var(--neg)" }}>
       {title} ({rows.length} levels)
     </div>
     <div className="table-wrap">
@@ -123,7 +123,7 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, availableSeries,
             <RefreshCw size={13} /> Calculate &amp; Store Series
           </button>
         </form>
-        {message && <div style={{ marginTop: 8, fontSize: 12, color: "#93c5fd" }}>{message}</div>}
+        {message && <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>{message}</div>}
       </div>
 
       {levelSets.length > 1 && (
