@@ -132,11 +132,13 @@ export interface TradeHistoryRow {
 export interface BrokerStatus {
   broker_name: string;
   client_id: string | null;
+  user_id_masked: string | null;
   vendor_code: string | null;
   masked_base_key: string | null;
   is_connected: boolean;
   ws_connected: boolean;
   last_login_at: string | null;
+  expires_at: string | null;
 }
 
 export interface StrategyConfig {
@@ -189,10 +191,24 @@ export const api = {
     base_key: string;
     totp_secret: string;
     vendor_code: string;
+    imei?: string;
+    broker_name?: string;
   }) => request("/api/broker/credentials", { method: "POST", body: JSON.stringify(body) }),
   connectBroker: () => request("/api/broker/connect", { method: "POST" }),
   disconnectBroker: () => request("/api/broker/disconnect", { method: "POST" }),
   testBroker: () => request<{ connected: boolean; message: string }>("/api/broker/test", { method: "POST" }),
+  reconcileBroker: () =>
+    request<{ ok: boolean; recovered_open_trades: number; broker_positions_checked: number; mismatches: string[] }>(
+      "/api/broker/reconcile",
+      { method: "POST" }
+    ),
+  getBrokerLiveState: () =>
+    request<{
+      connected: boolean;
+      orders: Array<Record<string, unknown>>;
+      positions: Array<Record<string, unknown>>;
+      error?: string;
+    }>("/api/broker/live-state"),
   getStrategy: () => request<StrategyConfig>("/api/strategy"),
   updateStrategy: (body: Partial<StrategyConfig>) =>
     request<StrategyConfig>("/api/strategy", { method: "PUT", body: JSON.stringify(body) }),
