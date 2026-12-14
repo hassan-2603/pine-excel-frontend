@@ -135,20 +135,52 @@ export const App: React.FC = () => {
     };
   }, [refreshAll]);
 
-  const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
-    { key: "dashboard", label: "Main Dashboard", icon: <LayoutDashboard size={15} /> },
-    { key: "levels", label: "Excel Level Monitor", icon: <Layers size={15} /> },
-    { key: "active", label: `Active Trades (${activeTrades.length})`, icon: <Activity size={15} /> },
-    { key: "history", label: "Trade History", icon: <History size={15} /> },
-    { key: "broker", label: "Zebu Broker Settings", icon: <PlugZap size={15} /> },
-    { key: "strategy", label: "Strategy Settings", icon: <Sliders size={15} /> },
+  const navItems: Array<{ key: TabKey; label: string; subtitle: string; icon: React.ReactNode }> = [
+    {
+      key: "dashboard",
+      label: "Main Dashboard",
+      subtitle: "Live P&L, market telemetry, trade calendar, and emergency controls",
+      icon: <LayoutDashboard size={17} />,
+    },
+    {
+      key: "levels",
+      label: "Excel Level Monitor",
+      subtitle: "Dynamic positive & negative level ladders calculated directly from daily levels.xlsx",
+      icon: <Layers size={17} />,
+    },
+    {
+      key: "active",
+      label: `Active Trades (${activeTrades.length})`,
+      subtitle: "Live positions managed through sequential Excel target and stop-loss progression",
+      icon: <Activity size={17} />,
+    },
+    {
+      key: "history",
+      label: "Trade History",
+      subtitle: "Complete PostgreSQL ledger of entries, targets achieved, SL moves, and net P&L",
+      icon: <History size={17} />,
+    },
+    {
+      key: "broker",
+      label: "Zebu Broker Settings",
+      subtitle: "Encrypted Zebu MYNT authentication, session health, and live WebSocket feed",
+      icon: <PlugZap size={17} />,
+    },
+    {
+      key: "strategy",
+      label: "Strategy Settings",
+      subtitle: "Configure instrument, expiry, trade mode, Sheet 1 Excel series, and risk limits",
+      icon: <Sliders size={17} />,
+    },
   ];
+
+  const activeNav = navItems.find((n) => n.key === tab) || navItems[0];
 
   return (
     <div className="terminal-shell">
       <aside className="sidebar">
         <div className="brand">
-          <h1>EXCEL·PINE TERMINAL</h1>
+          <h1>EXCEL · PINE TERMINAL</h1>
           <span>Zebu Options Execution Engine</span>
         </div>
         {navItems.map((item) => (
@@ -179,12 +211,16 @@ export const App: React.FC = () => {
               LIVE WS: {wsAlive ? "ONLINE" : "RECONNECTING"}
             </span>
           </div>
-          <div className="mono" style={{ fontSize: 11, color: "#8b9bb4" }}>
+          <div className="mono" style={{ fontSize: 12, fontWeight: 600, color: "var(--text-secondary)" }}>
             IST: {dashboard?.server_time_ist ? new Date(dashboard.server_time_ist).toLocaleTimeString("en-IN") : "—"}
           </div>
         </header>
 
         <main className="content">
+          <div className="page-header">
+            <h2 className="page-title">{activeNav.label}</h2>
+            <p className="page-subtitle">{activeNav.subtitle}</p>
+          </div>
           {tab === "dashboard" && <MainDashboard dashboard={dashboard} onRefresh={refreshAll} />}
           {tab === "levels" && (
             <ExcelLevelMonitor levelSets={levelSets} availableSeries={availableSeries} onRefresh={refreshAll} />
