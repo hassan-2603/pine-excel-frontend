@@ -11,51 +11,11 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [clientId, setClientId] = useState(status?.client_id ?? "");
   const [password, setPassword] = useState("");
-  const [baseKey, setBaseKey] = useState("");
-  const [totpSecret, setTotpSecret] = useState("");
+  const [totp, setTotp] = useState("");
   const [vendorCode, setVendorCode] = useState(status?.vendor_code ?? "");
-  const [imei, setImei] = useState("abc1234");
-  const [oauthClientId, setOauthClientId] = useState(
-    status?.vendor_code?.endsWith("_U") ? status.vendor_code : status?.client_id ? `${status.client_id}_U` : "Z69661_U"
-  );
-  const [oauthSecret, setOauthSecret] = useState("");
-  const [manualCode, setManualCode] = useState("");
+  const [apiSecret, setApiSecret] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const handleOAuthLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    setBusy(true);
-    try {
-      const res = await api.saveOAuthConfig({
-        oauth_client_id: oauthClientId,
-        oauth_secret: oauthSecret,
-      });
-      setOauthSecret("");
-      setFeedback("OAuth config saved. Redirecting to official Zebu MYNT OAuth login...");
-      window.location.href = res.authorize_url;
-    } catch (err) {
-      setFeedback(`OAuth Error: ${(err as Error).message}`);
-      setBusy(false);
-    }
-  };
-
-  const handleManualCodeExchange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    setBusy(true);
-    try {
-      await api.exchangeOAuthCode(manualCode);
-      setManualCode("");
-      setFeedback("Zebu OAuth connected & live NorenWSAPI feed initialized!");
-      onRefresh();
-    } catch (err) {
-      setFeedback(`Code Exchange Failed: ${(err as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const [liveOrders, setLiveOrders] = useState<Array<Record<string, unknown>>>([]);
   const [livePositions, setLivePositions] = useState<Array<Record<string, unknown>>>([]);
@@ -75,29 +35,24 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
       .catch(() => {});
   }, [status?.is_connected]);
 
-  const handleSaveAndConnect = async (e: React.FormEvent, connectImmediately: boolean) => {
+  const handleConnectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     setBusy(true);
     try {
       await api.saveBrokerCredentials({
-        client_id: clientId,
+        client_id: clientId.trim(),
         password,
-        base_key: baseKey,
-        totp_secret: totpSecret,
-        vendor_code: vendorCode,
-        imei: imei || "abc1234",
+        base_key: apiSecret.trim(),
+        totp_secret: totp.trim(),
+        vendor_code: vendorCode.trim(),
       });
       setPassword("");
-      setBaseKey("");
-      setTotpSecret("");
-      if (connectImmediately) {
-        await api.connectBroker();
-        setFeedback("Connected to Zebu MYNT & live WebSocket feed initialized.");
-        setModalOpen(false);
-      } else {
-        setFeedback("Credentials encrypted and saved securely on the backend.");
-      }
+      setApiSecret("");
+      setTotp("");
+      await api.connectBroker();
+      setFeedback("Connected to Zebu MYNT (QuickAuth) & NorenWSTP live WebSocket started.");
+      setModalOpen(false);
       onRefresh();
     } catch (err) {
       setFeedback(`Error: ${(err as Error).message}`);
@@ -123,22 +78,22 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="card">
-        <div className="card-title">Zebu MYNT Broker Connection &amp; Session Status</div>
+        <div className="card-title">Zebu MYNT Connection Status (QuickAuth + NorenWSTP)</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
             <span className={`pill ${status?.is_connected ? "ok" : "err"}`}>
               {status?.is_connected
                 ? `Connected (${status.user_id_masked || status.client_id})`
                 : "Disconnected"}
             </span>
             <span className={`pill ${status?.ws_connected ? "ok" : "warn"}`}>
-              NorenWS: {status?.ws_connected ? "STREAMING" : "IDLE"}
+              NorenWSTP: {status?.ws_connected ? "STREAMING" : "IDLE"}
             </span>
             <span className="mono" style={{ fontSize: 12 }}>
-              Vendor: <strong>{status?.vendor_code ?? "—"}</strong>
+              Vendor Code: <strong>{status?.vendor_code ?? "—"}</strong>
             </span>
             <span className="mono" style={{ fontSize: 12 }}>
-              API Key: <strong>{status?.masked_base_key ?? "—"}</strong>
+              API Secret: <strong>{status?.masked_base_key ?? "—"}</strong>
             </span>
             {status?.expires_at && (
               <span className="mono" style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -148,10 +103,7 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn primary" onClick={() => setModalOpen(true)} disabled={busy}>
-              <PlugZap size={13} /> Connect Zebu Modal
-            </button>
-            <button className="btn success" onClick={() => handleAction(api.connectBroker, "Reconnect")} disabled={busy}>
-              <PlugZap size={13} /> Connect
+              <PlugZap size={13} /> Connect Zebu MYNT
             </button>
             <button className="btn" onClick={() => handleAction(api.reconcileBroker, "Reconcile Broker")} disabled={busy}>
               <ShieldCheck size={13} /> Reconcile Broker
@@ -167,71 +119,39 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
         {feedback && <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--text-secondary)" }}>{feedback}</div>}
       </div>
 
-      {/* Zebu OAuth 2.0 1-Click Login (Matches Zebu Api Key Generation Screen) */}
+      {/* QuickAuth Direct Form */}
       <div className="card">
-        <div className="card-title">Zebu MYNT OAuth 2.0 Login (Recommended for Z69661_U)</div>
-        <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 12 }}>
-          In <strong>mynt.zebuetrade.com → Api Key Generation</strong>, paste this Redirect URL into the{" "}
-          <strong>URL</strong> box, click <strong>Update</strong>, then enter your Client ID &amp; Secret Code below:
-          <div
-            className="mono"
-            style={{
-              marginTop: 6,
-              padding: "7px 10px",
-              background: "var(--bg-sky-soft)",
-              border: "1px solid var(--border-strong)",
-              borderRadius: 6,
-              color: "var(--text-primary)",
-              userSelect: "all",
-            }}
-          >
-            https://pineex-api.arthnetra.in/api/broker/oauth/callback
-          </div>
+        <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <Lock size={13} /> Zebu MYNT QuickAuth Login (Encrypted at Rest · Never Stored in Browser)
         </div>
-        <form onSubmit={handleOAuthLogin} className="form-grid" style={{ alignItems: "end" }}>
+        <form onSubmit={handleConnectSubmit} className="form-grid" style={{ alignItems: "end" }}>
           <label className="field">
-            OAuth Client Id (from Api Key Generation)
-            <input
-              value={oauthClientId}
-              onChange={(e) => setOauthClientId(e.target.value)}
-              placeholder="e.g. Z69661_U"
-              required
-            />
+            1. User ID (Client ID)
+            <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="e.g. Z69661" required />
           </label>
           <label className="field">
-            Secret Code (from Api Key Generation)
-            <input
-              type="password"
-              value={oauthSecret}
-              onChange={(e) => setOauthSecret(e.target.value)}
-              placeholder="Paste Secret Code after clicking Update"
-              required
-              autoComplete="off"
-            />
+            2. Password
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
+          </label>
+          <label className="field">
+            3. 2FA / TOTP (6-digit code)
+            <input type="password" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="6-digit TOTP" required autoComplete="off" />
+          </label>
+          <label className="field">
+            4. Vendor Code
+            <input value={vendorCode} onChange={(e) => setVendorCode(e.target.value)} placeholder="e.g. Z69661_U" required />
+          </label>
+          <label className="field">
+            5. API Secret
+            <input type="password" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} required autoComplete="off" />
           </label>
           <button type="submit" className="btn primary" disabled={busy}>
-            <PlugZap size={14} /> {busy ? "Redirecting..." : "Login with Zebu OAuth"}
-          </button>
-        </form>
-
-        <form onSubmit={handleManualCodeExchange} style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 12, flexWrap: "wrap" }}>
-          <label className="field" style={{ flex: "1 1 240px" }}>
-            Manual OAuth Code (optional fallback if you copied ?code=... manually)
-            <input
-              className="mono"
-              value={manualCode}
-              onChange={(e) => setManualCode(e.target.value)}
-              placeholder="Paste code from redirect URL"
-              required
-            />
-          </label>
-          <button type="submit" className="btn" disabled={busy}>
-            Exchange Code
+            <PlugZap size={13} /> {busy ? "Connecting..." : "Connect Zebu MYNT"}
           </button>
         </form>
       </div>
 
-      {/* Live Broker OrderBook & PositionBook (Strictly Server-Backed) */}
+      {/* Live Broker OrderBook & PositionBook */}
       {status?.is_connected && (
         <div className="grid-2">
           <div className="card">
@@ -309,43 +229,7 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
         </div>
       )}
 
-      {/* Inline Encrypted Credentials Card */}
-      <div className="card">
-        <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Lock size={13} /> Zebu MYNT Credentials (Encrypted at Rest · Zero Browser Storage)
-        </div>
-        <form onSubmit={(e) => handleSaveAndConnect(e, false)} className="form-grid" style={{ alignItems: "end" }}>
-          <label className="field">
-            User ID (Client ID)
-            <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="e.g. Z58805" required />
-          </label>
-          <label className="field">
-            Vendor Code
-            <input value={vendorCode} onChange={(e) => setVendorCode(e.target.value)} placeholder="e.g. Z58805_U" required />
-          </label>
-          <label className="field">
-            Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
-          </label>
-          <label className="field">
-            API Secret (Base Key)
-            <input type="password" value={baseKey} onChange={(e) => setBaseKey(e.target.value)} required autoComplete="off" />
-          </label>
-          <label className="field">
-            2FA TOTP (6-Digit) OR TOTP Secret
-            <input type="password" value={totpSecret} onChange={(e) => setTotpSecret(e.target.value)} required autoComplete="off" />
-          </label>
-          <label className="field">
-            IMEI (Optional)
-            <input value={imei} onChange={(e) => setImei(e.target.value)} placeholder="abc1234" />
-          </label>
-          <button type="submit" className="btn primary" disabled={busy}>
-            Save Encrypted Credentials
-          </button>
-        </form>
-      </div>
-
-      {/* Zebu Connect Modal */}
+      {/* Clean QuickAuth Connect Modal */}
       {modalOpen && (
         <div
           style={{
@@ -359,42 +243,38 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
             padding: 16,
           }}
         >
-          <div className="card" style={{ maxWidth: 520, width: "100%" }}>
+          <div className="card" style={{ maxWidth: 480, width: "100%" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Connect Zebu MYNT Account</h3>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Connect Zebu MYNT</h3>
               <button className="btn" style={{ padding: 6 }} onClick={() => setModalOpen(false)} aria-label="Close">
                 <X size={15} />
               </button>
             </div>
-            <form onSubmit={(e) => handleSaveAndConnect(e, true)} className="form-grid">
+            <form onSubmit={handleConnectSubmit} className="form-grid">
               <label className="field">
                 User ID
-                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="e.g. Z58805" required />
-              </label>
-              <label className="field">
-                Vendor Code
-                <input value={vendorCode} onChange={(e) => setVendorCode(e.target.value)} placeholder="e.g. Z58805_U" required />
+                <input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="e.g. Z69661" required />
               </label>
               <label className="field">
                 Password
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
               </label>
               <label className="field">
+                2FA / TOTP (6-digit code)
+                <input type="password" value={totp} onChange={(e) => setTotp(e.target.value)} placeholder="6-digit TOTP" required autoComplete="off" />
+              </label>
+              <label className="field">
+                Vendor Code
+                <input value={vendorCode} onChange={(e) => setVendorCode(e.target.value)} placeholder="e.g. Z69661_U" required />
+              </label>
+              <label className="field" style={{ gridColumn: "1 / -1" }}>
                 API Secret
-                <input type="password" value={baseKey} onChange={(e) => setBaseKey(e.target.value)} required autoComplete="off" />
-              </label>
-              <label className="field">
-                2FA TOTP (6-Digit) OR TOTP Secret
-                <input type="password" value={totpSecret} onChange={(e) => setTotpSecret(e.target.value)} required autoComplete="off" />
-              </label>
-              <label className="field">
-                IMEI (Optional)
-                <input value={imei} onChange={(e) => setImei(e.target.value)} placeholder="abc1234" />
+                <input type="password" value={apiSecret} onChange={(e) => setApiSecret(e.target.value)} required autoComplete="off" />
               </label>
               <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 6 }}>
                 <button type="button" className="btn" onClick={() => setModalOpen(false)}>Cancel</button>
                 <button type="submit" className="btn primary" disabled={busy}>
-                  <PlugZap size={13} /> {busy ? "Connecting..." : "Save & Connect Now"}
+                  <PlugZap size={13} /> {busy ? "Connecting..." : "Connect Zebu MYNT"}
                 </button>
               </div>
             </form>
