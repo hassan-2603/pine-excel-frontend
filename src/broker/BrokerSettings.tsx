@@ -15,8 +15,47 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
   const [totpSecret, setTotpSecret] = useState("");
   const [vendorCode, setVendorCode] = useState(status?.vendor_code ?? "");
   const [imei, setImei] = useState("abc1234");
+  const [oauthClientId, setOauthClientId] = useState(
+    status?.vendor_code?.endsWith("_U") ? status.vendor_code : status?.client_id ? `${status.client_id}_U` : "Z69661_U"
+  );
+  const [oauthSecret, setOauthSecret] = useState("");
+  const [manualCode, setManualCode] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const handleOAuthLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setBusy(true);
+    try {
+      const res = await api.saveOAuthConfig({
+        oauth_client_id: oauthClientId,
+        oauth_secret: oauthSecret,
+      });
+      setOauthSecret("");
+      setFeedback("OAuth config saved. Redirecting to official Zebu MYNT OAuth login...");
+      window.location.href = res.authorize_url;
+    } catch (err) {
+      setFeedback(`OAuth Error: ${(err as Error).message}`);
+      setBusy(false);
+    }
+  };
+
+  const handleManualCodeExchange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    setBusy(true);
+    try {
+      await api.exchangeOAuthCode(manualCode);
+      setManualCode("");
+      setFeedback("Zebu OAuth connected & live NorenWSAPI feed initialized!");
+      onRefresh();
+    } catch (err) {
+      setFeedback(`Code Exchange Failed: ${(err as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const [liveOrders, setLiveOrders] = useState<Array<Record<string, unknown>>>([]);
   const [livePositions, setLivePositions] = useState<Array<Record<string, unknown>>>([]);
@@ -126,6 +165,70 @@ export const BrokerSettings: React.FC<Props> = ({ status, onRefresh }) => {
           </div>
         </div>
         {feedback && <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--text-secondary)" }}>{feedback}</div>}
+      </div>
+
+      {/* Zebu OAuth 2.0 1-Click Login (Matches Zebu Api Key Generation Screen) */}
+      <div className="card">
+        <div className="card-title">Zebu MYNT OAuth 2.0 Login (Recommended for Z69661_U)</div>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 12 }}>
+          In <strong>mynt.zebuetrade.com → Api Key Generation</strong>, paste this Redirect URL into the{" "}
+          <strong>URL</strong> box, click <strong>Update</strong>, then enter your Client ID &amp; Secret Code below:
+          <div
+            className="mono"
+            style={{
+              marginTop: 6,
+              padding: "7px 10px",
+              background: "var(--bg-sky-soft)",
+              border: "1px solid var(--border-strong)",
+              borderRadius: 6,
+              color: "var(--text-primary)",
+              userSelect: "all",
+            }}
+          >
+            https://pineex-api.arthnetra.in/api/broker/oauth/callback
+          </div>
+        </div>
+        <form onSubmit={handleOAuthLogin} className="form-grid" style={{ alignItems: "end" }}>
+          <label className="field">
+            OAuth Client Id (from Api Key Generation)
+            <input
+              value={oauthClientId}
+              onChange={(e) => setOauthClientId(e.target.value)}
+              placeholder="e.g. Z69661_U"
+              required
+            />
+          </label>
+          <label className="field">
+            Secret Code (from Api Key Generation)
+            <input
+              type="password"
+              value={oauthSecret}
+              onChange={(e) => setOauthSecret(e.target.value)}
+              placeholder="Paste Secret Code after clicking Update"
+              required
+              autoComplete="off"
+            />
+          </label>
+          <button type="submit" className="btn primary" disabled={busy}>
+            <PlugZap size={14} /> {busy ? "Redirecting..." : "Login with Zebu OAuth"}
+          </button>
+        </form>
+
+        <form onSubmit={handleManualCodeExchange} style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 12, flexWrap: "wrap" }}>
+          <label className="field" style={{ flex: "1 1 240px" }}>
+            Manual OAuth Code (optional fallback if you copied ?code=... manually)
+            <input
+              className="mono"
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value)}
+              placeholder="Paste code from redirect URL"
+              required
+            />
+          </label>
+          <button type="submit" className="btn" disabled={busy}>
+            Exchange Code
+          </button>
+        </form>
       </div>
 
       {/* Live Broker OrderBook & PositionBook (Strictly Server-Backed) */}

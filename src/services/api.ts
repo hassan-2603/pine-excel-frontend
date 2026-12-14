@@ -197,6 +197,13 @@ export const api = {
   connectBroker: () => request("/api/broker/connect", { method: "POST" }),
   disconnectBroker: () => request("/api/broker/disconnect", { method: "POST" }),
   testBroker: () => request<{ connected: boolean; message: string }>("/api/broker/test", { method: "POST" }),
+  saveOAuthConfig: (body: { oauth_client_id: string; oauth_secret: string }) =>
+    request<{ status: string; oauth_client_id: string; masked_secret: string; authorize_url: string }>(
+      "/api/broker/oauth/config",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  exchangeOAuthCode: (code: string) =>
+    request("/api/broker/oauth/exchange-code", { method: "POST", body: JSON.stringify({ code }) }),
   reconcileBroker: () =>
     request<{ ok: boolean; recovered_open_trades: number; broker_positions_checked: number; mismatches: string[] }>(
       "/api/broker/reconcile",
