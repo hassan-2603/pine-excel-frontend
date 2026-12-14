@@ -146,6 +146,9 @@ export interface StrategyConfig {
   expiry_day: string;
   expiry_month: string;
   expiry_year_2d: string;
+  trade_mode: string;
+  target_levels_above: number;
+  sl_levels_below: number;
   trade_direction: string;
   lots: number;
   strike_step: number;
@@ -158,6 +161,7 @@ export interface StrategyConfig {
   entry_end_time: string;
   square_off_time: string;
   max_daily_loss: string;
+  daily_target: string;
   max_daily_trades: number;
   max_open_positions: number;
   max_position_qty: number;
