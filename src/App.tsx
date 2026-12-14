@@ -66,13 +66,73 @@ export const App: React.FC = () => {
   }, [refreshAll]);
 
   useEffect(() => {
-    const ws = new WebSocket(getWsUrl());
-    ws.onopen = () => setWsAlive(true);
-    ws.onclose = () => setWsAlive(false);
-    ws.onmessage = () => {
-      refreshAll();
+    let ws: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+    let disposed = false;
+
+    const connectWs = () => {
+      if (disposed) return;
+      ws = new WebSocket(getWsUrl());
+      ws.onopen = () => setWsAlive(true);
+      ws.onclose = () => {
+        setWsAlive(false);
+        if (!disposed) {
+          reconnectTimer = window.setTimeout(connectWs, 3000);
+        }
+      };
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === "tick" && msg.data) {
+            const d = msg.data;
+            const mtmMap: Record<string, { current_market_price: string; unrealized_pnl: string }> =
+              d.active_mtm || {};
+            let totalUnrealized = 0;
+            for (const v of Object.values(mtmMap)) {
+              totalUnrealized += Number(v.unrealized_pnl || 0);
+            }
+            setDashboard((prev) => {
+              if (!prev) return prev;
+              const realized = Number(prev.realized_pnl || 0);
+              return {
+                ...prev,
+                last_spot_price: d.ltp ?? prev.last_spot_price,
+                bp1: d.bp1 ?? prev.bp1,
+                sp1: d.sp1 ?? prev.sp1,
+                open_positions: typeof d.active_trade_count === "number" ? d.active_trade_count : prev.open_positions,
+                unrealized_pnl: totalUnrealized.toFixed(2),
+                total_daily_pnl: (realized + totalUnrealized).toFixed(2),
+                server_time_ist: d.timestamp ?? prev.server_time_ist,
+              };
+            });
+            if (Object.keys(mtmMap).length > 0) {
+              setActiveTrades((prev) =>
+                prev.map((t) =>
+                  mtmMap[t.trade_id]
+                    ? {
+                        ...t,
+                        current_market_price: mtmMap[t.trade_id].current_market_price,
+                        unrealized_pnl: mtmMap[t.trade_id].unrealized_pnl,
+                      }
+                    : t
+                )
+              );
+            }
+          } else {
+            refreshAll();
+          }
+        } catch {
+          refreshAll();
+        }
+      };
     };
-    return () => ws.close();
+
+    connectWs();
+    return () => {
+      disposed = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (ws) ws.close();
+    };
   }, [refreshAll]);
 
   const navItems: Array<{ key: TabKey; label: string; icon: React.ReactNode }> = [
