@@ -57,13 +57,39 @@ const LevelTable: React.FC<{ title: string; rows: LevelRow[]; tone: "pos" | "neg
   </div>
 );
 
-export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, availableSeries, onRefresh }) => {
+const SHEET1_SERIES = [
+  {
+    value: "BNF_EXPIRY_STANDARD",
+    label: "BNF - Expiry (2.3% to 100% · 58 levels)",
+    defaultRefType: "INDEX_PREV_CLOSE",
+  },
+  {
+    value: "INDEX_SMALL",
+    label: "bnf Expiry -small (0.23% to 5% · 30 levels)",
+    defaultRefType: "INDEX_PREV_CLOSE",
+  },
+  {
+    value: "OPTION_PREMIUM_EXTENDED",
+    label: "Option - Expiry Premium (23% to 200% · 11 levels)",
+    defaultRefType: "OPTION_PREV_CLOSE",
+  },
+];
+
+export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => {
   const [instrument, setInstrument] = useState("NIFTY");
   const [refPrice, setRefPrice] = useState("24833");
   const [seriesType, setSeriesType] = useState("INDEX_SMALL");
   const [refPriceType, setRefPriceType] = useState("INDEX_PREV_CLOSE");
   const [message, setMessage] = useState<string | null>(null);
   const [selectedIdx, setSelectedIdx] = useState(0);
+
+  const handleSeriesChange = (nextSeries: string) => {
+    setSeriesType(nextSeries);
+    const meta = SHEET1_SERIES.find((s) => s.value === nextSeries);
+    if (meta) {
+      setRefPriceType(meta.defaultRefType);
+    }
+  };
 
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,12 +108,19 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, availableSeries,
     }
   };
 
-  const activeSet = levelSets[selectedIdx] || levelSets[0];
+  const sheet1OnlySets = levelSets.filter((ls) =>
+    SHEET1_SERIES.some((s) => s.value === ls.series_type)
+  );
+  const activeSet = sheet1OnlySets[selectedIdx] || sheet1OnlySets[0];
 
   return (
     <>
       <div className="card">
-        <div className="card-title">Dynamic Excel Level Generator (Exact Workbook Formulas)</div>
+        <div className="card-title">Dynamic Excel Level Generator (Sheet 1 · Exact Workbook Formulas)</div>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
+          Formulas: <span className="mono">Positive = (ML × %) + ML</span> ·{" "}
+          <span className="mono">Negative = ML - (ML × %)</span>
+        </div>
         <form onSubmit={handleGenerate} className="form-grid" style={{ alignItems: "end" }}>
           <label className="field">
             Instrument
@@ -105,17 +138,10 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, availableSeries,
             </select>
           </label>
           <label className="field">
-            Excel Series
-            <select value={seriesType} onChange={(e) => setSeriesType(e.target.value)}>
-              {(availableSeries.length ? availableSeries : [
-                "INDEX_SMALL",
-                "BNF_EXPIRY_STANDARD",
-                "OPTION_PREMIUM_EXTENDED",
-                "OPTION_PREMIUM_CORE",
-                "PINE_OTHER_0_1X",
-                "PINE_SWING_10X",
-              ]).map((s) => (
-                <option key={s} value={s}>{s}</option>
+            Applicable Excel Series (Sheet 1)
+            <select value={seriesType} onChange={(e) => handleSeriesChange(e.target.value)}>
+              {SHEET1_SERIES.map((s) => (
+                <option key={s.value} value={s.value}>{s.label}</option>
               ))}
             </select>
           </label>
@@ -126,9 +152,9 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, availableSeries,
         {message && <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>{message}</div>}
       </div>
 
-      {levelSets.length > 1 && (
+      {sheet1OnlySets.length > 1 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {levelSets.map((ls, idx) => (
+          {sheet1OnlySets.map((ls, idx) => (
             <button
               key={`${ls.instrument}-${ls.series_type}`}
               className={`btn ${idx === selectedIdx ? "primary" : ""}`}
