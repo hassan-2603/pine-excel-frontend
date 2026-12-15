@@ -260,22 +260,22 @@ export const MainDashboard: React.FC<Props> = ({ dashboard, indices, onRefresh }
       </div>
 
       <div className="kpi-grid">
-        <div className="card">
+        <div className={`card ${pnlNum > 0 ? "card-pnl-pos" : pnlNum < 0 ? "card-pnl-neg" : ""}`}>
           <div className="card-title">Total Daily P&amp;L</div>
-          <div className={`kpi-value mono ${pnlNum >= 0 ? "pos-text" : "neg-text"}`}>
-            ₹{pnlNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+          <div className={`kpi-value mono ${pnlNum > 0 ? "pos-text" : pnlNum < 0 ? "neg-text" : ""}`}>
+            {pnlNum > 0 ? "+" : ""}₹{pnlNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </div>
         </div>
-        <div className="card">
+        <div className={`card ${realizedNum > 0 ? "card-pnl-pos" : realizedNum < 0 ? "card-pnl-neg" : ""}`}>
           <div className="card-title">Realized P&amp;L</div>
-          <div className={`kpi-value mono ${realizedNum >= 0 ? "pos-text" : "neg-text"}`}>
-            ₹{realizedNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+          <div className={`kpi-value mono ${realizedNum > 0 ? "pos-text" : realizedNum < 0 ? "neg-text" : ""}`}>
+            {realizedNum > 0 ? "+" : ""}₹{realizedNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </div>
         </div>
-        <div className="card">
+        <div className={`card ${unrealizedNum > 0 ? "card-pnl-pos" : unrealizedNum < 0 ? "card-pnl-neg" : ""}`}>
           <div className="card-title">Unrealized P&amp;L</div>
-          <div className={`kpi-value mono ${unrealizedNum >= 0 ? "pos-text" : "neg-text"}`}>
-            ₹{unrealizedNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+          <div className={`kpi-value mono ${unrealizedNum > 0 ? "pos-text" : unrealizedNum < 0 ? "neg-text" : ""}`}>
+            {unrealizedNum > 0 ? "+" : ""}₹{unrealizedNum.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </div>
         </div>
         <div className="card">
