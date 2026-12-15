@@ -171,8 +171,32 @@ export interface StrategyConfig {
   strict_pine_ml_zone: boolean;
 }
 
+export interface CandleBar {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+}
+
+export interface LiveIndexData {
+  symbol: string;
+  ltp: string | null;
+  prev_close: string | null;
+  change: string | null;
+  change_pct: string | null;
+  updated_at: string | null;
+  candles: CandleBar[];
+}
+
+export interface LiveIndicesResponse {
+  NIFTY: LiveIndexData;
+  SENSEX: LiveIndexData;
+}
+
 export const api = {
   getDashboard: () => request<DashboardData>("/api/dashboard"),
+  getLiveIndices: () => request<LiveIndicesResponse>("/api/market/live-indices"),
   getLevels: () =>
     request<{ available_series_types: string[]; level_sets: LevelSetResponse[] }>("/api/levels"),
   generateLevels: (body: {

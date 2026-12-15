@@ -14,6 +14,7 @@ import {
   DashboardData,
   getWsUrl,
   LevelSetResponse,
+  LiveIndicesResponse,
   StrategyConfig,
   TradeHistoryRow,
 } from "./services/api";
@@ -35,17 +36,19 @@ export const App: React.FC = () => {
   const [history, setHistory] = useState<TradeHistoryRow[]>([]);
   const [broker, setBroker] = useState<BrokerStatus | null>(null);
   const [strategy, setStrategy] = useState<StrategyConfig | null>(null);
+  const [indices, setIndices] = useState<LiveIndicesResponse | null>(null);
   const [wsAlive, setWsAlive] = useState(false);
 
   const refreshAll = useCallback(async () => {
     try {
-      const [d, l, a, h, b, s] = await Promise.all([
+      const [d, l, a, h, b, s, idx] = await Promise.all([
         api.getDashboard(),
         api.getLevels(),
         api.getActiveTrades(),
         api.getTradeHistory(),
         api.getBrokerStatus(),
         api.getStrategy(),
+        api.getLiveIndices(),
       ]);
       setDashboard(d);
       setLevelSets(l.level_sets);
@@ -54,6 +57,7 @@ export const App: React.FC = () => {
       setHistory(h);
       setBroker(b);
       setStrategy(s);
+      setIndices(idx);
     } catch {
       // backend may be starting
     }
@@ -96,7 +100,10 @@ export const App: React.FC = () => {
               const realized = Number(prev.realized_pnl || 0);
               return {
                 ...prev,
-                last_spot_price: d.ltp ?? prev.last_spot_price,
+                last_spot_price:
+                  d.symbol && prev.selected_instrument && d.symbol.toUpperCase() === prev.selected_instrument.toUpperCase()
+                    ? d.ltp ?? prev.last_spot_price
+                    : prev.last_spot_price,
                 bp1: d.bp1 ?? prev.bp1,
                 sp1: d.sp1 ?? prev.sp1,
                 open_positions: typeof d.active_trade_count === "number" ? d.active_trade_count : prev.open_positions,
@@ -105,6 +112,52 @@ export const App: React.FC = () => {
                 server_time_ist: d.timestamp ?? prev.server_time_ist,
               };
             });
+            if (d.symbol === "NIFTY" || d.symbol === "SENSEX") {
+              const sym = d.symbol as "NIFTY" | "SENSEX";
+              setIndices((prev) => {
+                const cur = prev?.[sym] || {
+                  symbol: sym,
+                  ltp: null,
+                  prev_close: null,
+                  change: null,
+                  change_pct: null,
+                  updated_at: null,
+                  candles: [],
+                };
+                const ltpStr = d.ltp ?? cur.ltp;
+                const pcStr = d.prev_close ?? cur.prev_close;
+                let chg = cur.change;
+                let chgPct = cur.change_pct;
+                if (ltpStr && pcStr && Number(pcStr) > 0) {
+                  const diff = Number(ltpStr) - Number(pcStr);
+                  chg = diff.toFixed(2);
+                  chgPct = ((diff / Number(pcStr)) * 100).toFixed(2);
+                }
+                const candles = [...cur.candles];
+                if (d.candle) {
+                  if (candles.length && candles[candles.length - 1].time === d.candle.time) {
+                    candles[candles.length - 1] = d.candle;
+                  } else {
+                    candles.push(d.candle);
+                    if (candles.length > 400) candles.shift();
+                  }
+                }
+                const nextObj: LiveIndicesResponse = {
+                  NIFTY: prev?.NIFTY || { symbol: "NIFTY", ltp: null, prev_close: null, change: null, change_pct: null, updated_at: null, candles: [] },
+                  SENSEX: prev?.SENSEX || { symbol: "SENSEX", ltp: null, prev_close: null, change: null, change_pct: null, updated_at: null, candles: [] },
+                };
+                nextObj[sym] = {
+                  ...cur,
+                  ltp: ltpStr,
+                  prev_close: pcStr,
+                  change: chg,
+                  change_pct: chgPct,
+                  updated_at: d.timestamp ?? cur.updated_at,
+                  candles,
+                };
+                return nextObj;
+              });
+            }
             if (Object.keys(mtmMap).length > 0) {
               setActiveTrades((prev) =>
                 prev.map((t) =>
@@ -221,7 +274,7 @@ export const App: React.FC = () => {
             <h2 className="page-title">{activeNav.label}</h2>
             <p className="page-subtitle">{activeNav.subtitle}</p>
           </div>
-          {tab === "dashboard" && <MainDashboard dashboard={dashboard} onRefresh={refreshAll} />}
+          {tab === "dashboard" && <MainDashboard dashboard={dashboard} indices={indices} onRefresh={refreshAll} />}
           {tab === "levels" && (
             <ExcelLevelMonitor levelSets={levelSets} availableSeries={availableSeries} onRefresh={refreshAll} />
           )}

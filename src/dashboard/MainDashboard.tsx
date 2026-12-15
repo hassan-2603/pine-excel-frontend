@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Play } from "lucide-react";
-import { api, DashboardData } from "../services/api";
+import { api, DashboardData, LiveIndicesResponse } from "../services/api";
 import { EmergencyControls } from "../components/EmergencyControls";
+import { LiveIndexCharts } from "../components/LiveIndexCharts";
 
 interface Props {
   dashboard: DashboardData | null;
+  indices: LiveIndicesResponse | null;
   onRefresh: () => void;
 }
 
@@ -24,7 +26,7 @@ function formatYmd(year: number, monthIdx: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
-export const MainDashboard: React.FC<Props> = ({ dashboard, onRefresh }) => {
+export const MainDashboard: React.FC<Props> = ({ dashboard, indices, onRefresh }) => {
   const [replayPrice, setReplayPrice] = useState("24900");
   const [replayLog, setReplayLog] = useState<string>("");
 
@@ -121,6 +123,9 @@ export const MainDashboard: React.FC<Props> = ({ dashboard, onRefresh }) => {
           <span><strong>ENGINE SUSPENDED:</strong> {dashboard.suspended_reason}</span>
         </div>
       )}
+
+      {/* Live NIFTY & SENSEX Prices + Interactive Candlestick Charts */}
+      <LiveIndexCharts indices={indices} />
 
       {/* Calendar Trigger Bar on Dashboard */}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
