@@ -194,6 +194,50 @@ export interface LiveIndicesResponse {
   SENSEX: LiveIndexData;
 }
 
+export interface TradeJourneyStep {
+  step_no: number;
+  event_type: string;
+  title: string;
+  timestamp: string;
+  price: string;
+  level_price: string;
+  level_label: string;
+  old_stop_loss: string | null;
+  stop_loss: string;
+  old_target: string | null;
+  target: string | null;
+  step_points: string;
+  step_pnl: string;
+  cumulative_points: string;
+  cumulative_pnl: string;
+}
+
+export interface TradeJourneyResponse {
+  trade_id: string;
+  instrument: string;
+  contract_symbol: string;
+  direction: string;
+  trading_mode: string;
+  series_type: string;
+  reference_price: string;
+  quantity: number;
+  entry_time: string;
+  entry_price: string;
+  exit_time: string | null;
+  exit_price: string | null;
+  status: string;
+  exit_reason: string | null;
+  initial_level_label: string;
+  initial_level_price: string;
+  initial_stop_loss: string;
+  initial_target: string | null;
+  final_target: string;
+  gross_pnl: string;
+  charges: string;
+  net_pnl: string;
+  steps: TradeJourneyStep[];
+}
+
 export const api = {
   getDashboard: () => request<DashboardData>("/api/dashboard"),
   getLiveIndices: () => request<LiveIndicesResponse>("/api/market/live-indices"),
@@ -208,6 +252,8 @@ export const api = {
   }) => request<LevelSetResponse>("/api/levels/generate", { method: "POST", body: JSON.stringify(body) }),
   getActiveTrades: () => request<ActiveTrade[]>("/api/trades/active"),
   getTradeHistory: () => request<TradeHistoryRow[]>("/api/trades/history"),
+  getTradeJourney: (tradeId: string) =>
+    request<TradeJourneyResponse>(`/api/trades/${encodeURIComponent(tradeId)}/journey`),
   getBrokerStatus: () => request<BrokerStatus>("/api/broker/status"),
   saveBrokerCredentials: (body: {
     client_id: string;

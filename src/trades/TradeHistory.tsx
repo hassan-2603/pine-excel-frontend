@@ -1,16 +1,26 @@
-import React from "react";
+import React, { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { TradeHistoryRow } from "../services/api";
+import { TradeDetailView } from "./TradeDetailView";
 
 interface Props {
   history: TradeHistoryRow[];
 }
 
 export const TradeHistory: React.FC<Props> = ({ history }) => {
+  const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
+
+  if (selectedTradeId) {
+    return <TradeDetailView tradeId={selectedTradeId} onBack={() => setSelectedTradeId(null)} />;
+  }
+
   return (
     <div className="card">
-      <div className="card-title">Persistent Trade History &amp; Level Transition Audit ({history.length})</div>
+      <div className="card-title">
+        Persistent Trade History &amp; Level Transition Audit ({history.length}) — Click Any Trade to View Flow Diagram
+      </div>
       {!history.length ? (
-        <div style={{ color: "#8b9bb4" }}>No trades recorded yet.</div>
+        <div style={{ color: "var(--text-muted)" }}>No trades recorded yet.</div>
       ) : (
         <div className="table-wrap">
           <table>
@@ -30,14 +40,20 @@ export const TradeHistory: React.FC<Props> = ({ history }) => {
                 <th>Gross P&amp;L</th>
                 <th>Charges</th>
                 <th>Net P&amp;L</th>
+                <th>Flow</th>
               </tr>
             </thead>
             <tbody>
               {history.map((h) => {
                 const net = Number(h.net_pnl || 0);
                 return (
-                  <tr key={h.trade_id}>
-                    <td className="mono">{h.trade_id}</td>
+                  <tr
+                    key={h.trade_id}
+                    onClick={() => setSelectedTradeId(h.trade_id)}
+                    style={{ cursor: "pointer" }}
+                    title="Click to open step-by-step trade flow diagram"
+                  >
+                    <td className="mono" style={{ fontWeight: 700 }}>{h.trade_id}</td>
                     <td className="mono">{new Date(h.entry_time).toLocaleString("en-IN")}</td>
                     <td className="mono">{h.exit_time ? new Date(h.exit_time).toLocaleString("en-IN") : "OPEN"}</td>
                     <td className="mono">{h.contract_symbol}</td>
@@ -56,8 +72,13 @@ export const TradeHistory: React.FC<Props> = ({ history }) => {
                     <td>{h.exit_reason ?? h.status}</td>
                     <td className="mono">₹{h.gross_pnl}</td>
                     <td className="mono">₹{h.charges}</td>
-                    <td className={`mono ${net >= 0 ? "pos-text" : "neg-text"}`} style={{ fontWeight: 700 }}>
-                      ₹{h.net_pnl}
+                    <td className={`mono ${net > 0 ? "pos-text" : net < 0 ? "neg-text" : ""}`} style={{ fontWeight: 700 }}>
+                      {net > 0 ? "+" : ""}₹{h.net_pnl}
+                    </td>
+                    <td>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 700, fontSize: 11.5 }}>
+                        View <ChevronRight size={13} />
+                      </span>
                     </td>
                   </tr>
                 );
