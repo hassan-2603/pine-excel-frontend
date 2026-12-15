@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CandlestickSeries, ColorType, createChart, IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
-import { RotateCcw, TrendingDown, TrendingUp } from "lucide-react";
+import { Maximize2, TrendingDown, TrendingUp, ZoomIn, ZoomOut } from "lucide-react";
 import { CandleBar, LiveIndexData, LiveIndicesResponse } from "../services/api";
 
 interface SingleChartProps {
@@ -13,15 +13,16 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const [ohlcHover, setOhlcHover] = useState<CandleBar | null>(null);
+  const barSpacingRef = useRef<number>(14);
 
   useEffect(() => {
     if (!containerRef.current) return;
     const chart = createChart(containerRef.current, {
       layout: {
         background: { type: ColorType.Solid, color: "#ffffff" },
-        textColor: "#1e293b",
+        textColor: "#0b1220",
         fontFamily: "'JetBrains Mono', Consolas, monospace",
-        fontSize: 11,
+        fontSize: 11.5,
       },
       grid: {
         vertLines: { color: "#eaf4fc" },
@@ -33,14 +34,30 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
       },
       rightPriceScale: {
         borderColor: "#dcecf8",
+        scaleMargins: { top: 0.12, bottom: 0.12 },
       },
       timeScale: {
         borderColor: "#dcecf8",
         timeVisible: true,
         secondsVisible: false,
+        rightOffset: 6,
+        barSpacing: barSpacingRef.current,
+        minBarSpacing: 4,
+      },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: false,
+      },
+      handleScale: {
+        axisPressedMouseMove: { time: true, price: true },
+        axisDoubleClickReset: { time: true, price: true },
+        mouseWheel: true,
+        pinch: true,
       },
       width: containerRef.current.clientWidth,
-      height: 290,
+      height: 320,
     });
 
     const series = chart.addSeries(CandlestickSeries, {
@@ -94,6 +111,17 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
     seriesRef.current.setData(sorted);
   }, [data?.candles]);
 
+  const zoom = (factor: number) => {
+    barSpacingRef.current = Math.max(4, Math.min(48, Math.round(barSpacingRef.current * factor)));
+    chartRef.current?.timeScale().applyOptions({ barSpacing: barSpacingRef.current });
+  };
+
+  const fitChart = () => {
+    barSpacingRef.current = 14;
+    chartRef.current?.timeScale().applyOptions({ barSpacing: 14 });
+    chartRef.current?.timeScale().fitContent();
+  };
+
   const ltp = data?.ltp ? Number(data.ltp) : null;
   const change = data?.change ? Number(data.change) : null;
   const changePct = data?.change_pct ? Number(data.change_pct) : null;
@@ -105,17 +133,17 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 8 }}>
         <div>
-          <div className="card-title" style={{ marginBottom: 4 }}>{title} · Live 1m Candles</div>
+          <div className="card-title" style={{ marginBottom: 4 }}>{title} · Live 1m Candlestick</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-            <span className="kpi-value mono" style={{ fontSize: 26 }}>
+            <span className="kpi-value mono" style={{ fontSize: 22 }}>
               {ltp !== null ? ltp.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}
             </span>
             {change !== null && changePct !== null && (
               <span
                 className={`mono ${isUp ? "pos-text" : "neg-text"}`}
-                style={{ display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 700, fontSize: 13 }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 700, fontSize: 12.5 }}
               >
-                {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                {isUp ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                 {isUp ? "+" : ""}
                 {change.toFixed(2)} ({isUp ? "+" : ""}
                 {changePct.toFixed(2)}%)
@@ -123,14 +151,17 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
             )}
           </div>
         </div>
-        <button
-          type="button"
-          className="btn"
-          style={{ padding: "5px 10px", fontSize: 11.5 }}
-          onClick={() => chartRef.current?.timeScale().fitContent()}
-        >
-          <RotateCcw size={12} /> Reset View
-        </button>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="btn" style={{ padding: "5px 8px" }} onClick={() => zoom(1.3)} title="Zoom In">
+            <ZoomIn size={13} />
+          </button>
+          <button type="button" className="btn" style={{ padding: "5px 8px" }} onClick={() => zoom(0.75)} title="Zoom Out">
+            <ZoomOut size={13} />
+          </button>
+          <button type="button" className="btn" style={{ padding: "5px 10px", fontSize: 11.5 }} onClick={fitChart} title="Fit Chart">
+            <Maximize2 size={12} /> Fit
+          </button>
+        </div>
       </div>
 
       {shownOhlc && (
@@ -147,11 +178,12 @@ const SingleCandleChart: React.FC<SingleChartProps> = ({ title, data }) => {
         ref={containerRef}
         style={{
           width: "100%",
-          minHeight: 290,
+          minHeight: 320,
           border: "1px solid var(--border)",
           borderRadius: 8,
           overflow: "hidden",
           background: "#ffffff",
+          cursor: "grab",
         }}
       />
       {!data?.candles?.length && (
@@ -168,36 +200,14 @@ interface LiveIndexChartsProps {
 }
 
 export const LiveIndexCharts: React.FC<LiveIndexChartsProps> = ({ indices }) => {
-  const [view, setView] = useState<"BOTH" | "NIFTY" | "SENSEX">("BOTH");
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
-          Live Index Prices &amp; Candlestick Charts (Scroll to Zoom · Drag to Pan)
-        </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          {(["BOTH", "NIFTY", "SENSEX"] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              className={`btn ${view === mode ? "primary" : ""}`}
-              style={{ padding: "5px 11px", fontSize: 12 }}
-              onClick={() => setView(mode)}
-            >
-              {mode === "BOTH" ? "NIFTY + SENSEX" : mode}
-            </button>
-          ))}
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-primary)" }}>
+        Live Candlestick Charts (Scroll / Pinch to Zoom · Drag to Slide · Double-Click Axis to Fit)
       </div>
-
-      <div className={view === "BOTH" ? "grid-2" : ""}>
-        {(view === "BOTH" || view === "NIFTY") && (
-          <SingleCandleChart title="NIFTY 50 (NSE)" data={indices?.NIFTY} />
-        )}
-        {(view === "BOTH" || view === "SENSEX") && (
-          <SingleCandleChart title="BSE SENSEX (BSE)" data={indices?.SENSEX} />
-        )}
+      <div className="grid-2">
+        <SingleCandleChart title="NIFTY 50 (NSE)" data={indices?.NIFTY} />
+        <SingleCandleChart title="BSE SENSEX (BSE)" data={indices?.SENSEX} />
       </div>
     </div>
   );

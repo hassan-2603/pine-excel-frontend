@@ -124,9 +124,6 @@ export const MainDashboard: React.FC<Props> = ({ dashboard, indices, onRefresh }
         </div>
       )}
 
-      {/* Live NIFTY & SENSEX Prices + Interactive Candlestick Charts */}
-      <LiveIndexCharts indices={indices} />
-
       {/* Calendar Trigger Bar on Dashboard */}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
@@ -313,6 +310,38 @@ export const MainDashboard: React.FC<Props> = ({ dashboard, indices, onRefresh }
           <div className="kpi-value mono">{dashboard.last_spot_price ?? "—"}</div>
           <div style={{ color: "var(--text-muted)", fontSize: 11 }}>Market: {dashboard.market_status}</div>
         </div>
+        <div className="card">
+          <div className="card-title">NIFTY 50 (Live)</div>
+          <div className="kpi-value mono">
+            {indices?.NIFTY?.ltp
+              ? Number(indices.NIFTY.ltp).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : "—"}
+          </div>
+          <div
+            className={`mono ${Number(indices?.NIFTY?.change ?? 0) >= 0 ? "pos-text" : "neg-text"}`}
+            style={{ fontSize: 11.5, fontWeight: 700 }}
+          >
+            {indices?.NIFTY?.change && indices?.NIFTY?.change_pct
+              ? `${Number(indices.NIFTY.change) >= 0 ? "+" : ""}${indices.NIFTY.change} (${Number(indices.NIFTY.change_pct) >= 0 ? "+" : ""}${indices.NIFTY.change_pct}%)`
+              : "Prev Close: " + (indices?.NIFTY?.prev_close ?? "—")}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-title">BSE SENSEX (Live)</div>
+          <div className="kpi-value mono">
+            {indices?.SENSEX?.ltp
+              ? Number(indices.SENSEX.ltp).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : "—"}
+          </div>
+          <div
+            className={`mono ${Number(indices?.SENSEX?.change ?? 0) >= 0 ? "pos-text" : "neg-text"}`}
+            style={{ fontSize: 11.5, fontWeight: 700 }}
+          >
+            {indices?.SENSEX?.change && indices?.SENSEX?.change_pct
+              ? `${Number(indices.SENSEX.change) >= 0 ? "+" : ""}${indices.SENSEX.change} (${Number(indices.SENSEX.change_pct) >= 0 ? "+" : ""}${indices.SENSEX.change_pct}%)`
+              : "Prev Close: " + (indices?.SENSEX?.prev_close ?? "—")}
+          </div>
+        </div>
       </div>
 
       <EmergencyControls onActionComplete={onRefresh} />
@@ -341,6 +370,9 @@ export const MainDashboard: React.FC<Props> = ({ dashboard, indices, onRefresh }
           )}
         </div>
       )}
+
+      {/* Live NIFTY & SENSEX Candlestick Charts Below All Sections */}
+      <LiveIndexCharts indices={indices} />
     </>
   );
 };
