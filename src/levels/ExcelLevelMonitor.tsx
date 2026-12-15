@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, LevelRow, LevelSetResponse } from "../services/api";
 
@@ -76,12 +76,36 @@ const SHEET1_SERIES = [
 ];
 
 export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => {
-  const [instrument, setInstrument] = useState("NIFTY");
-  const [refPrice, setRefPrice] = useState("24833");
-  const [seriesType, setSeriesType] = useState("INDEX_SMALL");
-  const [refPriceType, setRefPriceType] = useState("INDEX_PREV_CLOSE");
-  const [message, setMessage] = useState<string | null>(null);
+  const sheet1OnlySets = levelSets.filter((ls) =>
+    SHEET1_SERIES.some((s) => s.value === ls.series_type)
+  );
+  // Prefer today's live Zebu level sets over any older dates
+  const latestDate = sheet1OnlySets.reduce(
+    (max, ls) => (ls.trading_date > max ? ls.trading_date : max),
+    ""
+  );
+  const currentSets = latestDate
+    ? sheet1OnlySets.filter((ls) => ls.trading_date === latestDate)
+    : sheet1OnlySets;
+
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const activeSet = currentSets[selectedIdx] || currentSets[0];
+
+  const [instrument, setInstrument] = useState(activeSet?.instrument || "NIFTY");
+  const [refPrice, setRefPrice] = useState(activeSet?.reference_price_positive || "");
+  const [seriesType, setSeriesType] = useState(activeSet?.series_type || "INDEX_SMALL");
+  const [refPriceType, setRefPriceType] = useState(activeSet?.reference_price_type || "INDEX_PREV_CLOSE");
+  const [message, setMessage] = useState<string | null>(null);
+  const [userEditedRef, setUserEditedRef] = useState(false);
+
+  useEffect(() => {
+    if (activeSet && !userEditedRef) {
+      setInstrument(activeSet.instrument);
+      setRefPrice(activeSet.reference_price_positive);
+      setSeriesType(activeSet.series_type);
+      setRefPriceType(activeSet.reference_price_type);
+    }
+  }, [activeSet?.instrument, activeSet?.reference_price_positive, activeSet?.series_type, activeSet?.reference_price_type, userEditedRef]);
 
   const handleSeriesChange = (nextSeries: string) => {
     setSeriesType(nextSeries);
@@ -101,17 +125,13 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
         series_type: seriesType,
         reference_price_type: refPriceType,
       });
+      setUserEditedRef(false);
       setMessage(`Generated ${seriesType} levels for ${instrument} @ ${refPrice}`);
       onRefresh();
     } catch (err) {
       setMessage(`Error: ${(err as Error).message}`);
     }
   };
-
-  const sheet1OnlySets = levelSets.filter((ls) =>
-    SHEET1_SERIES.some((s) => s.value === ls.series_type)
-  );
-  const activeSet = sheet1OnlySets[selectedIdx] || sheet1OnlySets[0];
 
   return (
     <>
@@ -120,11 +140,16 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
         <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 10 }}>
           Formulas: <span className="mono">Positive = (ML × %) + ML</span> ·{" "}
           <span className="mono">Negative = ML - (ML × %)</span>
+          {activeSet && (
+            <>
+              {" "}· Live Active ML: <strong className="mono">{activeSet.reference_price_positive}</strong> ({activeSet.trading_date})
+            </>
+          )}
         </div>
         <form onSubmit={handleGenerate} className="form-grid" style={{ alignItems: "end" }}>
           <label className="field">
             Instrument
-            <select value={instrument} onChange={(e) => setInstrument(e.target.value)}>
+            <select value={instrument} onChange={(e) => { setInstrument(e.target.value); setUserEditedRef(true); }}>
               <option value="NIFTY">NIFTY</option>
               <option value="BANKNIFTY">BANKNIFTY</option>
               <option value="SENSEX">SENSEX</option>
@@ -135,7 +160,15 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
           </label>
           <label className="field">
             Reference Price (Prev Day Close / ML)
-            <input className="mono" type="number" step="0.01" value={refPrice} onChange={(e) => setRefPrice(e.target.value)} required />
+            <input
+              className="mono"
+              type="number"
+              step="0.01"
+              value={refPrice}
+              onChange={(e) => { setRefPrice(e.target.value); setUserEditedRef(true); }}
+              placeholder="Auto-fetched from Zebu"
+              required
+            />
           </label>
           <label className="field">
             Reference Price Type
@@ -159,13 +192,13 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
         {message && <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>{message}</div>}
       </div>
 
-      {sheet1OnlySets.length > 1 && (
+      {currentSets.length > 1 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {sheet1OnlySets.map((ls, idx) => (
+          {currentSets.map((ls, idx) => (
             <button
               key={`${ls.instrument}-${ls.series_type}`}
               className={`btn ${idx === selectedIdx ? "primary" : ""}`}
-              onClick={() => setSelectedIdx(idx)}
+              onClick={() => { setSelectedIdx(idx); setUserEditedRef(false); }}
             >
               {ls.instrument} · {ls.series_type} (ML={ls.reference_price_positive})
             </button>
