@@ -124,7 +124,14 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
         <form onSubmit={handleGenerate} className="form-grid" style={{ alignItems: "end" }}>
           <label className="field">
             Instrument
-            <input value={instrument} onChange={(e) => setInstrument(e.target.value)} required />
+            <select value={instrument} onChange={(e) => setInstrument(e.target.value)}>
+              <option value="NIFTY">NIFTY</option>
+              <option value="BANKNIFTY">BANKNIFTY</option>
+              <option value="SENSEX">SENSEX</option>
+              <option value="MIDCPNIFTY">MIDCPNIFTY</option>
+              <option value="CRUDEOIL">CRUDEOIL</option>
+              <option value="NATURALGAS">NATURALGAS</option>
+            </select>
           </label>
           <label className="field">
             Reference Price (Prev Day Close / ML)
