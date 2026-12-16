@@ -169,6 +169,8 @@ export interface StrategyConfig {
   max_position_qty: number;
   trading_mode: string;
   strict_pine_ml_zone: boolean;
+  use_manual_reference_price: boolean;
+  manual_reference_price: string | null;
 }
 
 export interface CandleBar {

@@ -75,6 +75,11 @@ export const StrategySettings: React.FC<Props> = ({ strategy, onRefresh }) => {
         max_daily_trades: form.max_daily_trades,
         max_open_positions: form.max_open_positions,
         trading_mode: form.trading_mode,
+        use_manual_reference_price: form.use_manual_reference_price,
+        manual_reference_price:
+          form.use_manual_reference_price && form.manual_reference_price
+            ? form.manual_reference_price
+            : undefined,
       });
       setMsg("Strategy settings saved and audited.");
       onRefresh();
@@ -286,6 +291,34 @@ export const StrategySettings: React.FC<Props> = ({ strategy, onRefresh }) => {
             <option value="LIVE">LIVE TRADING (Requires Server Unlock)</option>
           </select>
         </label>
+
+        {/* Reference Price Source (Auto Zebu Prev Close vs Manual Override) */}
+        <label className="field">
+          Reference Price Source (ML)
+          <select
+            value={form.use_manual_reference_price ? "MANUAL" : "AUTO"}
+            onChange={(e) => update("use_manual_reference_price", e.target.value === "MANUAL")}
+          >
+            <option value="AUTO">AUTO (Zebu Previous Day Close)</option>
+            <option value="MANUAL">MANUAL (Trade Using My Reference Price)</option>
+          </select>
+        </label>
+
+        {form.use_manual_reference_price && (
+          <label className="field">
+            Manual Reference Price (ML)
+            <input
+              type="number"
+              step="0.05"
+              min={0.05}
+              className="mono"
+              value={form.manual_reference_price ?? ""}
+              onChange={(e) => update("manual_reference_price", e.target.value)}
+              placeholder="e.g. 26000"
+              required
+            />
+          </label>
+        )}
 
         <div style={{ display: "flex", alignItems: "flex-end" }}>
           <button type="submit" className="btn primary" style={{ width: "100%" }} disabled={saving}>

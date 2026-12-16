@@ -97,6 +97,7 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
   const [refPriceType, setRefPriceType] = useState(activeSet?.reference_price_type || "INDEX_PREV_CLOSE");
   const [message, setMessage] = useState<string | null>(null);
   const [userEditedRef, setUserEditedRef] = useState(false);
+  const [lockForTrading, setLockForTrading] = useState(true);
 
   useEffect(() => {
     if (activeSet && !userEditedRef) {
@@ -125,8 +126,18 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
         series_type: seriesType,
         reference_price_type: refPriceType,
       });
+      if (lockForTrading) {
+        await api.updateStrategy({
+          use_manual_reference_price: true,
+          manual_reference_price: refPrice,
+        });
+      }
       setUserEditedRef(false);
-      setMessage(`Generated ${seriesType} levels for ${instrument} @ ${refPrice}`);
+      setMessage(
+        lockForTrading
+          ? `Locked manual ML = ${refPrice} for ${instrument} (${seriesType}). Trades will now follow these levels.`
+          : `Generated ${seriesType} levels for ${instrument} @ ${refPrice}`
+      );
       onRefresh();
     } catch (err) {
       setMessage(`Error: ${(err as Error).message}`);
@@ -186,9 +197,18 @@ export const ExcelLevelMonitor: React.FC<Props> = ({ levelSets, onRefresh }) => 
             </select>
           </label>
           <button type="submit" className="btn primary">
-            <RefreshCw size={13} /> Calculate &amp; Store Series
+            <RefreshCw size={13} /> Calculate &amp; Apply
           </button>
         </form>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 10, fontSize: 12, fontWeight: 600, color: "var(--text-secondary)", cursor: "pointer" }}>
+          <input
+            type="checkbox"
+            checked={lockForTrading}
+            onChange={(e) => setLockForTrading(e.target.checked)}
+            style={{ width: 15, height: 15 }}
+          />
+          Lock this manual Reference Price (ML) for automated trading (prevents Zebu auto-overwrite)
+        </label>
         {message && <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>{message}</div>}
       </div>
 
